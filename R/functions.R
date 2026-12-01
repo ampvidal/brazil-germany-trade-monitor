@@ -199,9 +199,9 @@ make_plots <- function(a, labels, base_year, end_year, out, synthetic=FALSE, tit
                   colour=PALETTE[["ink"]], linewidth=1.1) +
     geom_text(aes(x=pmax(share, share0), label=txt), hjust=-0.12, size=4, colour=PALETTE[["ink"]]) +
     facet_wrap(~ head, scales="free_y") +
-    scale_y_discrete(labels=function(x) sub("___.*$", "", x)) +
+    scale_y_discrete(labels=function(x) str_wrap(sub("___.*$", "", x), width=18)) +
     scale_fill_manual(values=PALETTE, guide="none") +
-    scale_x_continuous(labels=scales::percent, breaks=seq(0, 1, 0.1), expand=expansion(mult=c(0, 0.42))) +
+    scale_x_continuous(labels=scales::percent, breaks=seq(0, 1, 0.1), expand=expansion(mult=c(0, 0.36))) +
     coord_cartesian(clip="off") +
     labs(title=paste0(titles$composition, " (", end_year, ")"),
          subtitle=paste0("Share of each flow by HS2 chapter. Bars = ", end_year, "; black tick = ", base_year,
@@ -209,8 +209,8 @@ make_plots <- function(a, labels, base_year, end_year, out, synthetic=FALSE, tit
          x=NULL, y=NULL, caption=tag) +
     theme_trade() + theme(panel.grid.major.y=element_blank(), strip.clip="off",
                           panel.grid.major.x=element_line(colour=PALETTE[["grid"]], linewidth=0.4),
-                          axis.text.y=element_text(size=11.5, colour=PALETTE[["ink"]]),
-                          panel.spacing.x=unit(2, "lines"))
+                          axis.text.y=element_text(size=11.5, colour=PALETTE[["ink"]], lineheight=0.9),
+                          panel.spacing.x=unit(2.5, "lines"))
 
   # 3. Concentration: zoomed scales and every value labelled ----------------------
   conc <- a$concentration |> pivot_longer(c(CR5, HHI), names_to="metric", values_to="value") |>
