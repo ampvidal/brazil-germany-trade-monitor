@@ -1,3 +1,5 @@
+# Text with accents, dashes and arrows needs a UTF-8 locale (Rscript can start in the C locale on Linux).
+if (!isTRUE(l10n_info()[["UTF-8"]])) invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
 suppressPackageStartupMessages(library(tidyverse))
 
 # ---- Validation -------------------------------------------------------------
@@ -238,55 +240,48 @@ make_plots <- function(a, labels, base_year, end_year, out, synthetic=FALSE, tit
          x=NULL, y=NULL, caption=tag) +
     theme_trade() + theme(panel.spacing.x=unit(2, "lines"))
 
-  # 4. Contributions: waterfall from the base-year balance to the end-year balance
+  # 4. Contributions: diverging bars sorted by contribution, coloured by the side that drove them
   top <- head(a$changes$sh2, 10)
-  b_start <- a$balance$balance[a$balance$year==base_year] / 1e9
-  b_end <- a$balance$balance[a$balance$year==end_year] / 1e9
-  steps <- a$changes |> mutate(group=if_else(sh2 %in% top, sh2, "Other")) |>
+  total <- sum(a$changes$contribution) / 1e9
+  contrib <- a$changes |> mutate(group=if_else(sh2 %in% top, sh2, "Other")) |>
     group_by(group) |> summarise(v=sum(contribution) / 1e9, dX=sum(Exports), dM=sum(Imports), .groups="drop") |>
-    mutate(how=case_when(group=="Other" ~ "",
-                         abs(dX) >= abs(dM) ~ if_else(dX > 0, "exports up", "exports down"),
+    mutate(source=case_when(group=="Other" ~ "Other chapters (net)",
+                            abs(dX) >= abs(dM) ~ "Exports", TRUE ~ "Imports"),
+           how=case_when(group=="Other" ~ "",
+                         source=="Exports" ~ if_else(dX > 0, "exports up", "exports down"),
                          TRUE ~ if_else(dM > 0, "imports up", "imports down")),
-           name=if_else(group=="Other", "All other chapters\n(net)",
-                        paste0(str_wrap(name_of(group), width=32), "\n(", how, ")")),
-           key=if_else(group=="Other", 0, v)) |>
-    arrange(desc(key)) |>
-    mutate(end=b_start + cumsum(v), start=lag(end, default=b_start),
-           sign=if_else(v >= 0, "positive", "negative"))
-  stopifnot(abs(last(steps$end) - b_end) < 1e-6)
-  rows <- c(paste("Balance in", base_year), steps$name, paste("Balance in", end_year))
-  steps <- steps |> mutate(row=match(name, rows))
-  totals <- tibble(row=c(1, length(rows)), x=c(b_start, b_end), name=rows[c(1, length(rows))])
-  xr <- range(c(steps$start, steps$end))
-  f4 <- ggplot() +
-    geom_vline(xintercept=c(b_start, b_end), colour="#bdbdbd", linetype="dashed", linewidth=0.4) +
-    geom_segment(data=steps, aes(x=end, xend=end, y=row + 0.36, yend=row + 0.64), colour="#9e9e9e",
-                 linewidth=0.4) +
-    geom_segment(aes(x=b_start, xend=b_start, y=1.36, yend=1.64), colour="#9e9e9e", linewidth=0.4) +
-    geom_rect(data=steps, aes(xmin=pmin(start, end), xmax=pmax(start, end), ymin=row - 0.36, ymax=row + 0.36,
-                              fill=sign)) +
-    geom_text(data=steps, aes(x=pmax(start, end), y=row, label=sprintf("%+.2f", v)), hjust=-0.2, size=4,
-              colour=PALETTE[["ink"]]) +
-    geom_point(data=totals, aes(x, row), shape=23, size=5, fill="#4d4d4d", colour="white", stroke=1) +
-    geom_text(data=totals, aes(x, row, label=sprintf("%.2f", x)), hjust=-0.45, size=4.4, fontface="bold",
-              colour=PALETTE[["ink"]]) +
-    scale_fill_manual(values=c(positive=PALETTE[["positive"]], negative=PALETTE[["negative"]]), guide="none") +
-    scale_y_reverse(breaks=seq_along(rows), labels=rows, expand=expansion(add=0.6)) +
-    scale_x_continuous(limits=c(xr[1] - 0.15, xr[2] + 0.45), breaks=seq(-20, 20, 0.5),
-                       labels=function(x) formatC(x, digits=1, format="f")) +
+           name=if_else(group=="Other", "All other chapters",
+                        paste0(str_wrap(name_of(group), width=30), " (", how, ")")),
+           order=if_else(group=="Other", -Inf, v))
+  contrib <- bind_rows(contrib, tibble(name=paste0("Change in the balance, ", base_year, "–", end_year),
+                                       v=total, source="Total", order=Inf)) |>
+    mutate(name=fct_reorder(name, order))
+  lim <- max(abs(contrib$v)) * 1.3
+  src_cols <- c(Exports=PALETTE[["Exports"]], Imports=PALETTE[["Imports"]], Total="#4d4d4d",
+                `Other chapters (net)`="#b3b3b3")
+  f4 <- ggplot(contrib, aes(v, name, fill=source)) +
+    geom_col(width=0.68) +
+    geom_hline(yintercept=nrow(contrib) - 0.5, colour="#bdbdbd", linewidth=0.5) +
+    geom_vline(xintercept=0, colour="#7a7a7a", linewidth=0.5) +
+    geom_text(aes(label=sprintf("%+.2f", v), hjust=if_else(v >= 0, -0.15, 1.15),
+                  fontface=if_else(source=="Total", "bold", "plain")), size=4, colour=PALETTE[["ink"]]) +
+    scale_fill_manual(values=src_cols, breaks=c("Exports", "Imports"),
+                      labels=c("Change driven by Brazil's exports", "Change driven by imports from Germany"),
+                      name=NULL) +
+    scale_x_continuous(limits=c(-lim, lim), breaks=seq(-2, 2, 0.5),
+                       labels=function(x) sprintf("%+.1f", x)) +
     labs(title=titles$contributions,
-         subtitle=paste0("How Brazil's balance with Germany moved from ", sprintf("%.2f", b_start), " to ",
-                         sprintf("%.2f", b_end), " (US$ billion), ", base_year, " to ", end_year,
-                         ", by HS2 chapter\nBlue moves the balance up (more exports or fewer imports); ",
-                         "red moves it down. The scale shows only the range of the change."),
-         x="Bilateral balance, US$ billion", y=NULL, caption=tag) +
+         subtitle=paste0("Contribution of each HS2 chapter to the change in Brazil's balance with Germany, ",
+                         base_year, " to ", end_year, " (US$ billion)\nContributions add up to the total change. Colour shows whether exports or imports drove each change."),
+         x="← worsens Brazil's balance          improves Brazil's balance →", y=NULL, caption=tag) +
     theme_trade() + theme(panel.grid.major.y=element_blank(),
                           panel.grid.major.x=element_line(colour=PALETTE[["grid"]], linewidth=0.4),
                           axis.text.y=element_text(size=11.5, colour=PALETTE[["ink"]], lineheight=0.9),
-                          axis.title.x=element_text(colour=PALETTE[["muted"]], size=10, margin=margin(t=6)))
+                          axis.title.x=element_text(colour=PALETTE[["muted"]], size=11, margin=margin(t=8)),
+                          legend.text=element_text(size=11), legend.key.size=unit(0.9, "lines"))
 
   plots <- list(flows=f1, composition=f2, concentration=f3, contributions=f4)
-  sizes <- list(flows=c(13, 5.6), composition=c(13, 6), concentration=c(12, 5.8), contributions=c(12, 9.2))
+  sizes <- list(flows=c(13, 5.6), composition=c(13, 6), concentration=c(12, 5.8), contributions=c(12, 7.4))
   iwalk(plots, ~ggsave(file.path(out, paste0(.y, ".png")), .x, width=sizes[[.y]][1], height=sizes[[.y]][2],
                        dpi=200, bg="white"))
   invisible(plots)
