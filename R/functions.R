@@ -144,103 +144,148 @@ make_plots <- function(a, labels, base_year, end_year, out, synthetic=FALSE, tit
     "Source: MDIC / Comex Stat API. Goods, Brazilian reporting. Current US$, FOB for both flows."
   years <- sort(unique(a$totals$year))
 
-  # 1. Flows and balance -----------------------------------------------------
-  lines <- a$totals
-  ends <- lines |> filter(year==max(year)) |> mutate(txt=paste0(flow, "\n", bn(fob)))
-  f1 <- ggplot() +
-    geom_col(data=a$balance, aes(year, balance / 1e9), fill="#d9d9d9", width=0.55) +
-    geom_text(data=a$balance, aes(year, balance / 1e9, label=formatC(balance / 1e9, digits=1, format="f")),
-              vjust=1.6, size=3.6, colour=PALETTE[["muted"]]) +
-    geom_hline(yintercept=0, colour="#999999", linewidth=0.4) +
-    geom_line(data=lines, aes(year, fob / 1e9, colour=flow), linewidth=1.1) +
-    geom_point(data=lines, aes(year, fob / 1e9, colour=flow), size=2.8, shape=21, fill="white", stroke=1.4) +
-    geom_text(data=ends, aes(year + 0.12, fob / 1e9, label=txt, colour=flow), hjust=0, size=3.8,
-              lineheight=0.9, fontface="bold") +
-    annotate("text", x=max(years) + 0.38, y=a$balance$balance[a$balance$year==max(years)] / 1e9 / 2, hjust=0,
-             size=3.8, fontface="bold", lineheight=0.9, colour=PALETTE[["muted"]],
-             label=paste0("Balance\n", bn(a$balance$balance[a$balance$year==max(years)]))) +
-    scale_colour_manual(values=PALETTE, guide="none") +
-    scale_x_continuous(breaks=years, expand=expansion(add=c(0.4, 0.9))) +
-    scale_y_continuous(labels=function(x) paste0(x), breaks=seq(-10, 16, 2)) +
+  # 1. Flows and balance: one panel per series, each on its own zoomed scale ----
+  flows <- bind_rows(a$totals, transmute(a$balance, year, flow="Balance", fob=balance)) |>
+    mutate(v=fob / 1e9)
+  growth <- flows |> group_by(flow) |> arrange(year) |>
+    summarise(first=first(v), last=last(v), .groups="drop") |>
+    mutate(head=case_when(
+      flow=="Exports" ~ sprintf("Exports to Germany: %+.0f%% since %d", 100 * (last / first - 1), min(years)),
+      flow=="Imports" ~ sprintf("Imports from Germany: %+.0f%% since %d", 100 * (last / first - 1), min(years)),
+      TRUE ~ sprintf("Balance: deficit %s by US$ %.1f bn", if_else(last < first, "up", "down"), abs(last - first))))
+  flows <- flows |> left_join(select(growth, flow, head), by="flow") |>
+    mutate(head=factor(head, growth$head[match(c("Exports", "Imports", "Balance"), growth$flow)]))
+  pad <- flows |> group_by(head) |> summarise(lo=min(v) - 0.18 * diff(range(v)) - 0.05,
+                                              hi=max(v) + 0.22 * diff(range(v)) + 0.05, .groups="drop") |>
+    pivot_longer(c(lo, hi), values_to="v") |> mutate(year=min(years))
+  f1 <- ggplot(flows, aes(year, v, colour=flow)) +
+    geom_blank(data=pad, aes(year, v), inherit.aes=FALSE) +
+    geom_line(linewidth=1.3) +
+    geom_point(size=3.4, shape=21, fill="white", stroke=1.6) +
+    geom_label(aes(label=formatC(v, digits=1, format="f")), vjust=-0.75, size=4.2, fontface="bold",
+               fill="white", label.size=0, label.padding=unit(0.12, "lines"), show.legend=FALSE) +
+    facet_wrap(~ head, nrow=1, scales="free_y") +
+    scale_colour_manual(values=c(Exports=PALETTE[["Exports"]], Imports=PALETTE[["Imports"]],
+                                 Balance=PALETTE[["negative"]]), guide="none") +
+    scale_x_continuous(breaks=years, expand=expansion(add=0.35)) +
+    scale_y_continuous(labels=function(x) formatC(x, digits=1, format="f"), n.breaks=5) +
     labs(title=titles$flows,
-         subtitle=paste0("Brazilian exports to and imports from Germany, and the bilateral balance, ",
-                         min(years), "\u2013", max(years), " (US$ billion)"),
-         x=NULL, y=NULL, caption=tag) + theme_trade()
+         subtitle=paste0("Annual values, US$ billion. Each panel has its own scale to show the change; ",
+                         "the balance is exports minus imports."),
+         x=NULL, y=NULL, caption=tag) +
+    theme_trade() + theme(panel.spacing.x=unit(1.6, "lines"), axis.text.x=element_text(size=10))
 
-  # 2. Composition -----------------------------------------------------------
+  # 2. Composition: 2025 shares, with the 2021 share of the same chapters for comparison
+  ref <- a$shares |> filter(year==base_year) |> select(flow, sh2, share0=share)
   comp <- a$shares |> filter(year==end_year) |> group_by(flow) |>
-    mutate(rank=min_rank(desc(fob)), group=if_else(rank <= 6, sh2, "Other")) |>
-    group_by(flow, group) |> summarise(share=sum(share), fob=sum(fob), .groups="drop") |>
+    mutate(rank=min_rank(desc(fob)), group=if_else(rank <= 6, sh2, "Other")) |> ungroup() |>
+    left_join(ref, by=c("flow", "sh2")) |>
+    group_by(flow, group) |> summarise(share=sum(share), fob=sum(fob), share0=sum(share0, na.rm=TRUE),
+                                       .groups="drop") |>
+    group_by(flow) |> mutate(share0=if_else(group=="Other", 1 - sum(share0[group!="Other"]), share0)) |>
+    ungroup() |>
     mutate(name=if_else(group=="Other", "All other chapters", name_of(group)),
+           pp=100 * (share - share0),
+           txt=paste0(scales::percent(share, accuracy=1), "   ",
+                      if_else(abs(pp) < 0.5, "= ", sprintf("%+.0f pp", pp))),
            order=if_else(group=="Other", -1, share),
-           name=fct_reorder(paste0(name, "___", flow), order))
-  f2 <- ggplot(comp, aes(share, name, fill=flow)) +
-    geom_col(width=0.72) +
-    geom_text(aes(label=paste0(scales::percent(share, accuracy=1), "  ", bn(fob))),
-              hjust=-0.05, size=3.5, colour=PALETTE[["ink"]]) +
-    facet_wrap(~ factor(paste0(if_else(flow=="Exports", "Exports to Germany: ", "Imports from Germany: "),
-                               bn(ave(fob, flow, FUN=sum))) |> fct_relevel(\(l) sort(l))), scales="free_y") +
-    scale_y_discrete(labels=function(x) sub("___.*$", "", x)) + scale_fill_manual(values=PALETTE, guide="none") +
-    scale_x_continuous(labels=scales::percent, breaks=seq(0, 1, 0.1), expand=expansion(mult=c(0, 0.75))) +
+           name=fct_reorder(paste0(name, "___", flow), order),
+           head=if_else(flow=="Exports", paste0("Exports to Germany: ", bn(ave(fob, flow, FUN=sum))),
+                        paste0("Imports from Germany: ", bn(ave(fob, flow, FUN=sum)))))
+  comp$head <- factor(comp$head, unique(comp$head[order(comp$flow)]))
+  f2 <- ggplot(comp, aes(y=name)) +
+    geom_col(aes(share, fill=flow), width=0.72) +
+    geom_errorbar(aes(xmin=share0, xmax=share0), width=0.84, orientation="y",
+                  colour=PALETTE[["ink"]], linewidth=1.1) +
+    geom_text(aes(x=pmax(share, share0), label=txt), hjust=-0.12, size=4, colour=PALETTE[["ink"]]) +
+    facet_wrap(~ head, scales="free_y") +
+    scale_y_discrete(labels=function(x) sub("___.*$", "", x)) +
+    scale_fill_manual(values=PALETTE, guide="none") +
+    scale_x_continuous(labels=scales::percent, breaks=seq(0, 1, 0.1), expand=expansion(mult=c(0, 0.42))) +
     coord_cartesian(clip="off") +
     labs(title=paste0(titles$composition, " (", end_year, ")"),
-         subtitle="Six largest HS2 product chapters in each direction, share of the flow's value",
+         subtitle=paste0("Share of each flow by HS2 chapter. Bars = ", end_year, "; black tick = ", base_year,
+                         "; pp = change in percentage points since ", base_year),
          x=NULL, y=NULL, caption=tag) +
     theme_trade() + theme(panel.grid.major.y=element_blank(), strip.clip="off",
-                          panel.grid.major.x=element_line(colour=PALETTE[["grid"]], linewidth=0.4))
+                          panel.grid.major.x=element_line(colour=PALETTE[["grid"]], linewidth=0.4),
+                          axis.text.y=element_text(size=11.5, colour=PALETTE[["ink"]]),
+                          panel.spacing.x=unit(2, "lines"))
 
-  # 3. Concentration ---------------------------------------------------------
-  conc <- a$concentration |> pivot_longer(c(HHI, CR5), names_to="metric", values_to="value") |>
+  # 3. Concentration: zoomed scales and every value labelled ----------------------
+  conc <- a$concentration |> pivot_longer(c(CR5, HHI), names_to="metric", values_to="value") |>
     mutate(metric=factor(metric, c("CR5", "HHI"),
-                         c("CR5: share of the five largest chapters", "HHI: sum of squared chapter shares (0\u20131)")))
+                         c("CR5: share of the five largest chapters", "HHI: sum of squared chapter shares")),
+           txt=if_else(str_starts(metric, "CR5"), scales::percent(value, accuracy=1), sprintf("%.3f", value)))
+  top_flow <- conc |> group_by(metric, flow) |> summarise(m=mean(value), .groups="drop") |>
+    group_by(metric) |> mutate(upper=m==max(m)) |> ungroup() |> select(metric, flow, upper)
+  conc <- left_join(conc, top_flow, by=c("metric", "flow"))
   conc_end <- conc |> filter(year==max(year))
   f3 <- ggplot(conc, aes(year, value, colour=flow)) +
-    geom_line(linewidth=1.1) +
-    geom_point(size=2.6, shape=21, fill="white", stroke=1.3) +
-    geom_text(data=conc_end, aes(label=paste0(flow, " ", formatC(value, digits=2, format="f"))),
-              hjust=-0.15, size=3.6, fontface="bold", show.legend=FALSE) +
+    geom_line(linewidth=1.3) +
+    geom_point(size=3.2, shape=21, fill="white", stroke=1.5) +
+    geom_label(aes(label=txt, vjust=if_else(upper, -0.6, 1.6)), size=3.8, fill="white", label.size=0,
+               label.padding=unit(0.1, "lines"), show.legend=FALSE) +
+    geom_text(data=conc_end, aes(label=flow), hjust=-0.35, size=4.2, fontface="bold", show.legend=FALSE) +
     facet_wrap(~ metric, scales="free_y") +
     scale_colour_manual(values=PALETTE, guide="none") +
-    scale_x_continuous(breaks=years, expand=expansion(add=c(0.2, 1.4))) +
-    scale_y_continuous(limits=c(0, NA), expand=expansion(mult=c(0, 0.08))) +
+    scale_x_continuous(breaks=years, expand=expansion(add=c(0.3, 1.1))) +
+    scale_y_continuous(expand=expansion(mult=0.2),
+                       labels=function(x) if (all(x[!is.na(x)] > 0.3)) scales::percent(x, accuracy=1) else
+                         sprintf("%.2f", x)) +
     labs(title=titles$concentration,
-         subtitle="Product concentration across HS2 chapters, by year and flow; higher = more concentrated",
-         x=NULL, y=NULL, caption=tag) + theme_trade()
+         subtitle="Product concentration across all HS2 chapters, by year and flow; higher = more concentrated. Scales do not start at zero.",
+         x=NULL, y=NULL, caption=tag) +
+    theme_trade() + theme(panel.spacing.x=unit(2, "lines"))
 
-  # 4. Contributions ---------------------------------------------------------
+  # 4. Contributions: waterfall from the base-year balance to the end-year balance
   top <- head(a$changes$sh2, 10)
-  total <- sum(a$changes$contribution)
-  contrib <- a$changes |> mutate(group=if_else(sh2 %in% top, sh2, "Other")) |>
-    group_by(group) |> summarise(contribution=sum(contribution), dX=sum(Exports), dM=sum(Imports),
-                                 .groups="drop") |>
-    mutate(name=if_else(group=="Other", "All other chapters (net)", name_of(group)),
-           how=case_when(group=="Other" ~ "",
+  b_start <- a$balance$balance[a$balance$year==base_year] / 1e9
+  b_end <- a$balance$balance[a$balance$year==end_year] / 1e9
+  steps <- a$changes |> mutate(group=if_else(sh2 %in% top, sh2, "Other")) |>
+    group_by(group) |> summarise(v=sum(contribution) / 1e9, dX=sum(Exports), dM=sum(Imports), .groups="drop") |>
+    mutate(how=case_when(group=="Other" ~ "",
                          abs(dX) >= abs(dM) ~ if_else(dX > 0, "exports up", "exports down"),
                          TRUE ~ if_else(dM > 0, "imports up", "imports down")),
-           name=if_else(how=="", name, paste0(name, " (", how, ")")),
-           order=if_else(group=="Other", -Inf, abs(contribution)),
-           sign=if_else(contribution >= 0, "positive", "negative"))
-  contrib <- bind_rows(contrib, tibble(name="Change in bilateral balance", contribution=total,
-                                       order=Inf, sign="total")) |>
-    mutate(name=fct_reorder(name, order))
-  lim <- max(abs(contrib$contribution)) / 1e9
-  f4 <- ggplot(contrib, aes(contribution / 1e9, name, fill=sign)) +
-    geom_col(width=0.7) + geom_vline(xintercept=0, colour="#999999", linewidth=0.4) +
-    geom_text(aes(label=sprintf("%+.2f", contribution / 1e9),
-                  hjust=if_else(contribution >= 0, -0.15, 1.15)), size=3.5, colour=PALETTE[["ink"]]) +
-    scale_fill_manual(values=c(positive=PALETTE[["positive"]], negative=PALETTE[["negative"]],
-                               total="#4d4d4d"), guide="none") +
-    scale_x_continuous(limits=c(-lim, lim) * 1.25, labels=function(x) sprintf("%+.1f", x)) +
+           name=if_else(group=="Other", "All other chapters (net)", paste0(name_of(group), " (", how, ")")),
+           key=if_else(group=="Other", 0, v)) |>
+    arrange(desc(key)) |>
+    mutate(end=b_start + cumsum(v), start=lag(end, default=b_start),
+           sign=if_else(v >= 0, "positive", "negative"))
+  stopifnot(abs(last(steps$end) - b_end) < 1e-6)
+  rows <- c(paste("Balance in", base_year), steps$name, paste("Balance in", end_year))
+  steps <- steps |> mutate(row=match(name, rows))
+  totals <- tibble(row=c(1, length(rows)), x=c(b_start, b_end), name=rows[c(1, length(rows))])
+  xr <- range(c(steps$start, steps$end))
+  f4 <- ggplot() +
+    geom_vline(xintercept=c(b_start, b_end), colour="#bdbdbd", linetype="dashed", linewidth=0.4) +
+    geom_segment(data=steps, aes(x=end, xend=end, y=row + 0.36, yend=row + 0.64), colour="#9e9e9e",
+                 linewidth=0.4) +
+    geom_segment(aes(x=b_start, xend=b_start, y=1.36, yend=1.64), colour="#9e9e9e", linewidth=0.4) +
+    geom_rect(data=steps, aes(xmin=pmin(start, end), xmax=pmax(start, end), ymin=row - 0.36, ymax=row + 0.36,
+                              fill=sign)) +
+    geom_text(data=steps, aes(x=pmax(start, end), y=row, label=sprintf("%+.2f", v)), hjust=-0.2, size=4,
+              colour=PALETTE[["ink"]]) +
+    geom_point(data=totals, aes(x, row), shape=23, size=5, fill="#4d4d4d", colour="white", stroke=1) +
+    geom_text(data=totals, aes(x, row, label=sprintf("%.2f", x)), hjust=-0.45, size=4.4, fontface="bold",
+              colour=PALETTE[["ink"]]) +
+    scale_fill_manual(values=c(positive=PALETTE[["positive"]], negative=PALETTE[["negative"]]), guide="none") +
+    scale_y_reverse(breaks=seq_along(rows), labels=rows, expand=expansion(add=0.6)) +
+    scale_x_continuous(limits=c(xr[1] - 0.15, xr[2] + 0.45), breaks=seq(-20, 20, 0.5),
+                       labels=function(x) formatC(x, digits=1, format="f")) +
     labs(title=titles$contributions,
-         subtitle=paste0("Contribution of each HS2 chapter to the change in Brazil's balance with Germany, ",
-                         base_year, " to ", end_year, " (US$ billion)\n",
-                         "Blue improves Brazil's balance (higher exports or lower imports); red worsens it"),
-         x=NULL, y=NULL, caption=tag) +
+         subtitle=paste0("How Brazil's balance with Germany moved from ", sprintf("%.2f", b_start), " to ",
+                         sprintf("%.2f", b_end), " (US$ billion), ", base_year, " to ", end_year,
+                         ", by HS2 chapter\nBlue moves the balance up (more exports or fewer imports); ",
+                         "red moves it down. The scale shows only the range of the change."),
+         x="Bilateral balance, US$ billion", y=NULL, caption=tag) +
     theme_trade() + theme(panel.grid.major.y=element_blank(),
-                          panel.grid.major.x=element_line(colour=PALETTE[["grid"]], linewidth=0.4))
+                          panel.grid.major.x=element_line(colour=PALETTE[["grid"]], linewidth=0.4),
+                          axis.text.y=element_text(size=11.5, colour=PALETTE[["ink"]]),
+                          axis.title.x=element_text(colour=PALETTE[["muted"]], size=10, margin=margin(t=6)))
 
   plots <- list(flows=f1, composition=f2, concentration=f3, contributions=f4)
-  sizes <- list(flows=c(11, 6.2), composition=c(12, 5.6), concentration=c(11, 5.4), contributions=c(11, 6.6))
+  sizes <- list(flows=c(13, 5.6), composition=c(13, 6), concentration=c(12, 5.8), contributions=c(12, 7.4))
   iwalk(plots, ~ggsave(file.path(out, paste0(.y, ".png")), .x, width=sizes[[.y]][1], height=sizes[[.y]][2],
                        dpi=200, bg="white"))
   invisible(plots)
