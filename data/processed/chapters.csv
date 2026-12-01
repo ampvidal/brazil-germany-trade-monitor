@@ -1,0 +1,97 @@
+sh2,label,label_pt
+01,Live animals,Animais vivos
+02,Meat and edible meat offal,"Carnes e miudezas, comestíveis"
+03,"Fish and crustaceans, molluscs and other aquatic invertebrates","Peixes e crustáceos, moluscos e outros invertebrados aquáticos"
+04,Dairy produce; birds' eggs; natural honey; others,"Leite e lacticínios; ovos de aves; mel natural; produtos comestíveis de origem animal, não especificados nem compreendidos noutros Capítulos"
+05,"Products of animal origin, not specified or included elsewhere","Outros produtos de origem animal, não especificados nem compreendidos noutros Capítulos"
+06,Live trees and other plants; others,Plantas vivas e produtos de floricultura
+07,Edible vegetables and certain roots and tubers,"Produtos hortícolas, plantas, raízes e tubérculos, comestíveis."
+08,Edible fruit and nuts; peel of citrus fruits or melons,Frutas; cascas de frutos cítricos e de melões
+09,"Coffee, tea, maté and spices","Café, chá, mate e especiarias"
+10,Cereals,Cereais
+11,Products of the milling industry; Malt; Starches; Inulin; Wheat gluten,Produtos da indústria de moagem; malte; amidos e féculas; inulina; glúten de trigo
+12,"Oil seeds and oleaginous fruits; Grains, Seeds, others","Sementes e frutos oleaginosos; grãos, sementes e frutos diversos; plantas industriais ou medicinais; palhas e forragens"
+13,"Lac; gums, resins and other vegetable saps and extracts","Gomas, resinas e outros sucos e extratos vegetais"
+14,Vegetable plaiting materials; Vegetable products not elsewhere specified or included,"Matérias para entrançar e outros produtos de origem vegetal, não especificados nem compreendidos noutros Capítulos"
+15,Animal or vegetable fats and oils; Others,Gorduras e óleos animais ou vegetais; produtos da sua dissociação; gorduras alimentares elaboradas; ceras de origem animal ou vegetal
+16,"Preparations of meat, of fish or of crustaceans, others","Preparações de carne, de peixes ou de crustáceos, de moluscos ou de outros invertebrados aquáticos"
+17,Sugars and sugar confectionery,Açúcares e produtos de confeitaria
+18,Cocoa and cocoa preparations,Cacau e suas preparações
+19,"Preparations of cereals, flour, starch or milk; pastrycooks' products","Preparações à base de cereais, farinhas, amidos, féculas ou leite; produtos de pastelaria"
+20,"Preparations of vegetables, fruit, nuts or other parts of plants","Preparações de produtos hortícolas, de frutas ou de outras partes de plantas"
+21,Miscellaneous edible preparations,Preparações alimentícias diversas
+22,"Beverages, spirits and vinegar","Bebidas, líquidos alcoólicos e vinagres"
+23,Residues and waste from the food industries; others,Resíduos e desperdícios das indústrias alimentares; alimentos preparados para animais
+24,Tobacco and manufactured tobacco substitutes,Tabaco e seus sucedâneos manufaturados
+25,"Salt; sulphur; earths and stone; plastering materials, lime and cement","Sal; enxofre; terras e pedras; gesso, cal e cimento"
+26,"Ores, slag and ash","Minerios, escórias e cinzas"
+27,"Mineral fuels, mineral oils, bituminous substances; mineral waxes","Combustíveis minerais, óleos minerais e produtos da sua destilação; matérias betuminosas; ceras minerais"
+28,"Inorganic chemicals; organic or inorganic compounds of precious metals, others","Produtos químicos inorgânicos; compostos inorgânicos ou orgânicos de metais preciosos, de elementos radioativos, de metais das terras raras ou de isótopos"
+29,Organic chemicals,Produtos químicos orgânicos
+30,Pharmaceutical products,Produtos farmacêuticos
+31,Fertilisers,Adubos (fertilizantes)
+32,Tanning or dyeing extracts; tannins and their derivatives; others,Extratos tanantes e tintoriais; taninos e seus derivados; pigmentos e outras matérias corantes; tintas e vernizes; mástiques; tintas de escrever
+33,"Essential oils and resinoids; perfumery, cosmetic or toilet preparations",Óleos essenciais e resinóides; produtos de perfumaria ou de toucador preparados e preparações cosméticas
+34,"Soap, organic surface-active agents, others","Sabões, agentes orgânicos de superfície, preparações para lavagem, preparações lubrificantes, ceras artificiais, ceras preparadas, produtos de conservação e limpeza, velas e artigos semelhantes, massas ou pastas para modelar, ""ceras"" para dentistas e Comp"
+35,Albuminoidal substances; modified starches; glues; enzymes,Matérias albuminóides; produtos à base de amidos ou de féculas modificados; colas; enzimas
+36,Explosives; pyrotechnic products; matches; others,Pólvoras e explosivos; artigos de pirotecnia; fósforos; ligas pirofóricas; matérias inflamáveis
+37,Photographic or cinematographic goods,Produtos para fotografia e cinematografia
+38,Miscellaneous chemical products,Produtos diversos das indústrias químicas
+39,Plastics and articles thereof,Plásticos e suas obras
+40,Rubber and articles thereof,Borracha e suas obras
+41,Raw hides and skins (other than furskins) and leather,"Peles, exceto as peles com pelo, e couros"
+42,"Articles of leather; articles of animal gut (other than silkworm gut), others","Obras de couro; artigos de correeiro ou de seleiro; artigos de viagem, bolsas e artefatos semelhantes; obras de tripa"
+43,Furskins and artificial fur; manufactures thereof,Peles com pelo e suas obras; peles com pelo artificiais
+44,Wood and articles of wood; wood charcoal,"Madeira, carvão vegetal e obras de madeira"
+45,Cork and articles of cork,Cortiça e suas obras
+46,"Manufactures of straw, of esparto or of other plaiting materials ",Obras de espartaria ou de cestaria
+47,"Pulp of wood or of other fibrous cellulosic material, others,",Pastas de madeira ou de outras matérias fibrosas celulósicas; papel ou cartão para reciclar (desperdícios e aparas).
+48,"Paper and paperboard; articles of paper pulp, of paper or of paperboard","Papel e cartão; obras de pasta de celulose, de papel ou de cartão"
+49,"Books, newspapers, pictures and other products of the printing industry; others","Livros, jornais, gravuras e outros produtos das indústrias gráficas; textos manuscritos ou datilografados, planos e plantas"
+50,Silk,Seda
+51,"Wool, fine or coarse animal hair; horsehair yarn and woven fabric","Lã, pelos finos ou grosseiros; fios e tecidos de crina"
+52,Cotton,Algodão
+53,Other vegetable textile fibres; paper yarn and woven fabrics of paper yarn,Outras fibras têxteis vegetais; fios de papel e tecidos de fios de papel
+54,Man-made filaments,Filamentos sintéticos ou artificiais
+55,Man-made staple fibres,"Fibras sintéticas ou artificiais, descontínuas"
+56,"Wadding, felt and nonwovens; others","Pastas (ouates), feltros e falsos tecidos; fios especiais; cordéis, cordas e cabos; artigos de cordoaria"
+57,Carpets and other textile floor coverings,"Tapetes e outros revestimentos para pisos (pavimentos), de matérias têxteis"
+58,Special woven fabrics; tufted textile fabrics; lace; tapestries; others,Tecidos especiais; tecidos tufados; rendas; tapeçarias; passamanarias; bordados.
+59,"Impregnated, coated, covered or laminated textile fabrics; others","Tecidos impregnados, revestidos, recobertos ou estratificados; artigos para usos técnicos de matérias têxteis"
+60,Lnitted or crocheted fabrics,Tecidos de malha
+61,"Articles of apparel and clothing accessories, knitted or crocheted","Vestuário e seus acessórios, de malha"
+62,"Articles of apparel and clothing accessories, not knitted or crocheted","Vestuário e seus acessórios, exceto de Malha"
+63,"Other made-up textile articles; sets; rags, others","Outros artefatos têxteis confeccionados; sortidos; artefatos de matérias têxteis, calçados, chapéus e artefatos de uso semelhante, usados; trapos"
+64,"Footwear, gaiters and the like; parts of such articles","Calçados, polainas e artefatos semelhantes; suas partes"
+65,Headgear and parts thereof,"Chapéus e artefatos de uso semelhante, e suas partes"
+66,"Umbrellas, sun umbrellas, walking-sticks, seat-sticks, whips, riding-crops, others","Guarda-chuvas, sombrinhas, guarda-sóis, bengalas, bengalas-assentos, chicotes, pingalins, e suas partes"
+67,Prepared feathers and articles made of feathers or of down; others,Penas e penugem preparadas e suas obras; flores artificiais; obras de cabelo
+68,"Articles of stone, plaster, cement, asbestos, mica or similar materials","Obras de pedra, gesso, cimento, amianto, mica ou de matérias semelhantes"
+69,Ceramic products,Produtos cerâmicos
+70,Glass and glassware,Vidro e suas obras
+71,"Natural or cultured pearls, precious or semi-precious stones, others","Pérolas naturais ou cultivadas, pedras preciosas ou semipreciosas e semelhantes, metais preciosos, metais folheados ou chapeados de metais preciosos (plaquê), e suas obras; bijuterias; moedas"
+72,Iron and steel,"Ferro fundido, ferro e aço"
+73,Articles of iron or steel,"Obras de ferro fundido, ferro ou aço"
+74,Copper and articles thereof,Cobre e suas obras
+75,Nickel and articles thereof,Níquel e suas obras
+76,Aluminium and articles thereof,Alumínio e suas obras
+78,Lead and articles thereof,Chumbo e suas obras
+79,Zinc and articles thereof,Zinco e suas obras
+80,Tin and articles thereof,Estanho e suas obras
+81,Other base metals; cermets; articles thereof,Outros metais comuns; ceramais (cermets); obras dessas matérias
+82,"Tools, implements, cutlery, spoons and forks, of base metal; parts thereof of base metal","Ferramentas, artefatos de cutelaria e talheres, e suas partes, de metais comuns"
+83,Miscellaneous articles of base metal,Obras diversas de metais comuns
+84,"Nuclear reactors, boilers, machinery and mechanical appliances; others","Reatores nucleares, caldeiras, máquinas, aparelhos e instrumentos mecânicos, e suas partes"
+85,Electrical machinery and equipment and parts thereof; others,"Máquinas, aparelhos e materiais elétricos, e suas partes; aparelhos de gravação ou de reprodução de som, aparelhos de gravação ou de reprodução de imagens e de som em televisão, e suas partes e acessórios"
+86,"Railway or tramway locomotives, rolling-stock and parts thereof; others","Veículos e material para vias férreas ou semelhantes, e suas partes; aparelhos mecânicos (incluindo os eletromecânicos) de sinalização para vias de comunicação"
+87,"Vehicles other than railway or tramway rolling-stock, and parts and accessories thereof","Veículos automóveis, tratores, ciclos e outros veículos terrestres, suas partes e acessórios"
+88,"Aircraft, spacecraft, and parts thereof","Aeronaves e aparelhos espaciais, e suas partes"
+89,"Ships, boats and floating structures",Embarcações e estruturas flutuantes
+90,"Optical, photographic, cinematographic instruments; others","Instrumentos e aparelhos de óptica, de fotografia, de cinematografia, de medida, de controle ou de precisão; instrumentos e aparelhos médico-cirúrgicos; suas partes e acessórios"
+91,Clocks and watches and parts thereof,Artigos de relojoaria
+92,Musical instruments; parts and accessories of such articles,Instrumentos musicais; suas partes e acessórios
+93,Arms and ammunition; parts and accessories thereof,Armas e munições; suas partes e acessórios
+94,"Furniture; bedding, mattresses, cushions and similar stuffed furnishings; others","Móveis; mobiliário médico-cirúrgico, colchões, almofadas e semelhantes; aparelhos de iluminação não especificados nem compreendidos em outros capítulos; anúncios, cartazes ou tabuletas e placas indicadoras luminosos, e artigos semelhantes; Construções Pré"
+95,"Toys, games and sports requisites; parts and accessories thereof","Brinquedos, jogos, artigos para divertimento ou para esporte; suas partes e acessórios"
+96,Miscellaneous manufactured articles,Obras diversas
+97,"Works of art, collectors' pieces and antiques","Objetos de arte, de coleção e antiguidades"

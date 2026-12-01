@@ -1,0 +1,141 @@
+---
+title: "Brazil–Germany Trade Monitor"
+subtitle: "What Brazil sells to and buys from Germany, how concentrated that trade is, and what moved the balance, 2021–2025"
+author: "Aline Martini Pontes Vidal"
+date: last-modified
+date-format: "D MMMM YYYY"
+lang: en
+format:
+  html:
+    toc: true
+    toc-depth: 2
+    embed-resources: true
+    theme: cosmo
+    fig-align: left
+---
+
+```{r}
+#| label: setup
+if (!isTRUE(l10n_info()[["UTF-8"]])) invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+source("config.R")
+source("R/functions.R")
+if (!file.exists("data/processed/analysis.rds")) stop("Run scripts/import.R and scripts/analyse.R first")
+res <- readRDS("data/processed/analysis.rds"); a <- res$a; labels <- res$labels
+d <- read_csv("data/processed/trade.csv", col_types=cols(year="i", flow="c", sh2="c", fob="d", kg="d"))
+rec <- read_csv("data/processed/reconciliation.csv", show_col_types=FALSE)
+usd <- function(x, d=2) paste0(if_else(x < 0, "\u2212", ""), "US$ ", formatC(abs(x) / 1e9, digits=d, format="f"), " billion")
+pct <- function(x, acc=1) scales::percent(x, accuracy=acc)
+nm <- function(code) labels$short_en[match(code, labels$sh2)]
+b <- a$balance; b0 <- filter(b, year==BASE_YEAR); b1 <- filter(b, year==END_YEAR)
+sh <- function(code, fl, y=END_YEAR) a$shares |> filter(sh2==code, flow==fl, year==y)
+conc <- function(fl, m, y) a$concentration[[m]][a$concentration$flow==fl & a$concentration$year==y]
+chg <- function(code, tab=a$changes) tab$contribution[tab$sh2==code]
+grow <- function(x0, x1) x1 / x0 - 1
+coffee <- d |> filter(sh2=="09", flow=="Exports", year %in% c(BASE_YEAR, END_YEAR)) |> arrange(year)
+cif1 <- rec$cif[rec$flow=="Imports" & rec$year==END_YEAR]
+tbl <- function(x) knitr::kable(mutate(x, across(any_of("Year"), as.character)), format.args=list(big.mark=","))
+```
+
+## Key findings
+
+1. **Brazil runs a large and persistent deficit with Germany.** In `r END_YEAR` Brazil exported `r usd(b1$Exports)` to Germany and imported `r usd(b1$Imports)`, a deficit of `r usd(-b1$balance)`. Exports paid for `r pct(b1$coverage)` of imports. Between `r BASE_YEAR` and `r END_YEAR`, imports grew `r pct(grow(b0$Imports, b1$Imports))` and exports `r pct(grow(b0$Exports, b1$Exports))`. Because imports start from a much larger base, the deficit widened by `r usd(b0$balance - b1$balance)`.
+2. **The exchange is inter-industry.** Brazil sells agricultural and mineral commodities: coffee (`r pct(sh("09","Exports")$share)` of exports), ores, mainly copper (`r pct(sh("26","Exports")$share)`), and soybean meal for animal feed (`r pct(sh("23","Exports")$share)`). It buys capital goods, pharmaceuticals, vehicles and chemicals. Machinery is the only top chapter that appears in both directions, and Brazil imports `r round(sh("84","Imports")$fob / sh("84","Exports")$fob)` times as much of it as it exports.
+3. **Both flows are concentrated, and exports increasingly so.** The five largest chapters accounted for `r pct(conc("Exports","CR5",END_YEAR))` of exports and `r pct(conc("Imports","CR5",END_YEAR))` of imports in `r END_YEAR`. Export HHI rose from `r sprintf("%.3f", conc("Exports","HHI",BASE_YEAR))` to `r sprintf("%.3f", conc("Exports","HHI",END_YEAR))`, driven by coffee's growing weight.
+4. **Higher coffee prices cushioned the rise in German imports.** Coffee added `r usd(chg("09"))` to the balance between `r BASE_YEAR` and `r END_YEAR`. Higher imports of pharmaceuticals (`r usd(chg("30"))`), machinery (`r usd(chg("84"))`) and electrical equipment (`r usd(chg("85"))`) more than cancelled it. Coffee's gain came from price, not volume: export tonnage *fell* `r pct(-grow(coffee$kg[1], coffee$kg[2]))` while the average value per kilogram rose `r pct(grow(coffee$fob[1]/coffee$kg[1], coffee$fob[2]/coffee$kg[2]))`.
+
+## Data and coverage
+
+Data come from the official Comex Stat API of Brazil's Ministry of Development, Industry, Trade and Services (MDIC). They cover goods only, from Brazil's reporting perspective: exports with Germany as destination and imports with Germany as origin. Values are in current US dollars **FOB** in both directions. The importer requests monthly values by HS2 chapter. It rejects any year without twelve months of data and checks that chapter sums equal the country totals Comex Stat reports. All ten year-flow totals reconcile to the dollar:
+
+```{r}
+#| label: reconciliation
+rec |> transmute(Flow=flow, Year=year, `Comex Stat total (USD)`=comexstat_total,
+                 `Sum of chapters (USD)`=chapter_sum, Difference=difference) |> tbl()
+```
+
+## 1. Flows and balance
+
+![](../figures/flows.png)
+
+```{r}
+#| label: flows-table
+b |> transmute(Year=year, `Exports (USD bn)`=round(Exports/1e9, 2), `Imports (USD bn)`=round(Imports/1e9, 2),
+               `Balance (USD bn)`=round(balance/1e9, 2), `Exports / imports`=pct(coverage)) |> tbl()
+```
+
+The deficit widened mostly between 2021 and 2024, as imports rose every year. In `r END_YEAR` exports grew faster than imports and the deficit stabilised. Measured with CIF imports (`r usd(cif1)`, which include international freight and insurance), the `r END_YEAR` deficit would be `r usd(cif1 - b1$Exports)`. We keep FOB on both sides so the two flows share one valuation basis.
+
+## 2. What Brazil sells and buys
+
+![](../figures/composition.png)
+
+```{r}
+#| label: composition-table
+a$shares |> filter(year==END_YEAR) |> group_by(flow) |> slice_max(fob, n=6, with_ties=FALSE) |> ungroup() |>
+  transmute(Flow=flow, HS2=sh2, Chapter=nm(sh2), `USD million`=round(fob/1e6), Share=pct(share, 0.1)) |> tbl()
+```
+
+The composition fits a classic North–South pattern. Brazil's exports to Germany are primary and processed commodities. At the four-digit level, the largest are coffee (heading 0901), copper ores (2603), soybean meal (2304) and gold (7108). Germany sells Brazil the goods its industry specialises in: machinery, medicines, vehicles and parts, chemicals, and electrical and precision instruments. Many of these are intermediate inputs and capital goods for production in Brazil rather than consumer goods.
+
+## 3. Concentration
+
+![](../figures/concentration.png)
+
+```{r}
+#| label: concentration-table
+a$concentration |> transmute(Year=year, Flow=flow, `HS2 chapters traded`=chapters,
+                             HHI=round(HHI, 3), CR5=pct(CR5, 0.1)) |> arrange(Flow, Year) |> tbl()
+```
+
+An HHI of `r sprintf("%.2f", conc("Exports","HHI",END_YEAR))` equals what you would get from about `r round(1/conc("Exports","HHI",END_YEAR))` equally sized chapters (the inverse of the HHI). Imports are spread more evenly (equivalent to about `r round(1/conc("Imports","HHI",END_YEAR))` chapters). CR5 hardly moved for exports, but HHI rose by a third. Concentration grew *within* the top five as coffee's share rose from `r pct(sh("09","Exports",BASE_YEAR)$share)` to `r pct(sh("09","Exports")$share)`. Product concentration says nothing about how many firms trade or about market power. It does indicate exposure: one commodity price now moves more than a third of Brazil's export earnings from Germany.
+
+## 4. Which chapters moved the balance
+
+![](../figures/contributions.png)
+
+For chapter *j*, the contribution to the change in the balance between years *s* and *t* is
+
+$$C_j = (X_{j,t} - X_{j,s}) - (M_{j,t} - M_{j,s}), \qquad \sum_j C_j = \Delta \text{Balance}.$$
+
+The identity is exact: chapters that appear in only one year enter with zero in the other, and the pipeline stops if the sum differs from the change in the balance. Positive values improve Brazil's balance, through higher exports or lower imports.
+
+```{r}
+#| label: contributions-table
+a$changes |> head(10) |> transmute(HS2=sh2, Chapter=nm(sh2), `Δ exports (USD m)`=round(Exports/1e6),
+  `Δ imports (USD m)`=round(Imports/1e6), `Contribution (USD m)`=round(contribution/1e6)) |> tbl()
+```
+
+Over `r BASE_YEAR`–`r END_YEAR` the balance fell by `r usd(-sum(a$changes$contribution))`. Coffee was the only large positive contribution. Pharmaceuticals, machinery, electrical equipment, instruments and vehicles were the main negative ones. Ores also subtracted. A four-digit check shows iron-ore exports to Germany falling from about US$ 0.33 billion to US$ 0.08 billion, while copper ore held at roughly US$ 0.8–0.9 billion. That shift also explains why the ore unit value rose as tonnage fell.
+
+The latest single year shows why the choice of period matters. From `r END_YEAR - 1` to `r END_YEAR` the balance changed by only `r usd(sum(a$changes_last$contribution))`. Behind that small net figure are large opposing movements: coffee contributed `r usd(chg("09", a$changes_last))`, and pharmaceuticals `r usd(chg("30", a$changes_last))`. A small net change does not mean nothing happened. For the same reason, we do not express contributions as percentages of a near-zero total.
+
+```{r}
+#| label: contributions-last
+a$changes_last |> head(6) |> transmute(HS2=sh2, Chapter=nm(sh2), `Δ exports (USD m)`=round(Exports/1e6),
+  `Δ imports (USD m)`=round(Imports/1e6), `Contribution (USD m)`=round(contribution/1e6)) |> tbl()
+```
+
+### Price or volume? The coffee case
+
+```{r}
+#| label: unit-values
+d |> filter(flow=="Exports", sh2 %in% c("09", "26")) |>
+  transmute(Chapter=nm(sh2), Year=year, `USD million`=round(fob/1e6), `Thousand tonnes`=round(kg/1e6),
+            `USD per kg`=round(fob/kg, 2)) |> arrange(Chapter, Year) |> tbl()
+```
+
+Coffee export value roughly doubled while volume fell, so the gain reflects international coffee prices. Brazil did not sell more coffee. This matters for interpretation: if prices fall back, the balance could deteriorate even if volumes recover. Unit values are averages across products within a chapter. They are not pure prices, because product mix within the chapter can also change.
+
+## Methodology and limitations
+
+- **Source and scope.** MDIC Comex Stat API ([api-comexstat.mdic.gov.br](https://api-comexstat.mdic.gov.br/docs)), goods only, Brazilian reporting, complete calendar years `r min(YEARS)`–`r max(YEARS)`. `r max(YEARS) + 1` is excluded because the year is incomplete. Germany is the destination of exports and the origin of imports. It is not necessarily the country of shipment or invoicing. Mirror data reported by Germany (Destatis/Eurostat) will differ because of CIF/FOB valuation, timing, transit through other EU ports (for example Rotterdam) and origin rules.
+- **Product groups, not industries.** HS2 chapters are the first two digits of the eight-digit Mercosur nomenclature (NCM), whose first six digits follow the Harmonized System. Chapters group products by their nature, not by the industry that makes them. "Sector" in this study means an HS2 product chapter. Revisions of the nomenclature (for example HS 2022) can move products between headings, but chapter-level aggregation limits the effect.
+- **Valuation.** Both flows are FOB, so the balance compares like with like. CIF import values, which include international freight and insurance, are shown only as a reference.
+- **Nominal values.** Changes in value mix prices, quantities, product composition and exchange rates. They do not measure real growth. Kilograms help separate price from volume within a chapter, but cannot be summed into a meaningful total volume.
+- **Accounting, not causality.** The decomposition shows where the balance changed, not why. A fall in imports improves the balance but may signal weaker investment.
+- **Concentration.** HHI and CR5 are computed over the full set of chapters in each year and flow, before any grouping for the charts. They measure product concentration, not concentration among firms.
+- **Revisions.** Comex Stat revises recent data. The raw API responses used here are versioned in `data/raw/` with MD5 checksums, so the results can be reproduced exactly. Running the importer with `--refresh` downloads a new vintage.
+
+## Reproduction
+
+From the repository root: `Rscript scripts/import.R` (it reuses the saved snapshot), `Rscript scripts/analyse.R`, then `quarto render reports/analysis.qmd`. Offline tests: `Rscript scripts/check.R`. See the README for details.

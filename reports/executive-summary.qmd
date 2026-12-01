@@ -1,0 +1,83 @@
+---
+title: "Brasil e Alemanha: o que vendemos, o que compramos e o que mudou o saldo"
+subtitle: "Resumo executivo · Comércio bilateral de bens, 2021–2025"
+author: "Aline Martini Pontes Vidal"
+lang: pt-BR
+format:
+  html:
+    toc: false
+    embed-resources: true
+    css: executive.css
+    minimal: false
+---
+
+```{r}
+#| label: setup
+if (!isTRUE(l10n_info()[["UTF-8"]])) invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+source("config.R")
+source("R/functions.R")
+res <- readRDS("data/processed/analysis.rds"); a <- res$a; labels <- res$labels
+d <- read_csv("data/processed/trade.csv", col_types=cols(year="i", flow="c", sh2="c", fob="d", kg="d"))
+num <- function(x, k=1) formatC(x, digits=k, format="f", decimal.mark=",")
+bi <- function(x, k=1) paste0(if_else(x < 0, "\u2212", ""), "US$ ", num(abs(x) / 1e9, k), " bi")
+pct <- function(x) paste0(num(100 * x, 0), "%")
+nm <- function(code) labels$short_pt[match(code, labels$sh2)]
+b0 <- filter(a$balance, year==BASE_YEAR); b1 <- filter(a$balance, year==END_YEAR)
+sh <- function(code, fl, y=END_YEAR) a$shares$share[a$shares$sh2==code & a$shares$flow==fl & a$shares$year==y]
+top <- function(fl, n=3) a$shares |> filter(year==END_YEAR, flow==fl) |> slice_max(fob, n=n, with_ties=FALSE)
+conc <- function(fl, m, y=END_YEAR) a$concentration[[m]][a$concentration$flow==fl & a$concentration$year==y]
+chg <- function(code) a$changes$contribution[a$changes$sh2==code]
+cf <- d |> filter(sh2=="09", flow=="Exports", year %in% c(BASE_YEAR, END_YEAR)) |> arrange(year)
+lst <- function(t) paste0(str_to_lower(nm(t$sh2)), " (", pct(t$share), ")", collapse="; ")
+```
+
+::: {.kpis}
+::: {.kpi}
+[Exportações à Alemanha, `r END_YEAR`]{.k-label}
+[`r bi(b1$Exports)`]{.k-value}
+[`r pct(b1$Exports / b0$Exports - 1)` desde `r BASE_YEAR`]{.k-note}
+:::
+::: {.kpi}
+[Importações da Alemanha, `r END_YEAR`]{.k-label}
+[`r bi(b1$Imports)`]{.k-value}
+[`r pct(b1$Imports / b0$Imports - 1)` desde `r BASE_YEAR`]{.k-note}
+:::
+::: {.kpi .neg}
+[Saldo brasileiro, `r END_YEAR`]{.k-label}
+[`r bi(b1$balance)`]{.k-value}
+[`r bi(b1$balance - b0$balance)` desde `r BASE_YEAR`]{.k-note}
+:::
+::: {.kpi}
+[Exportações / importações]{.k-label}
+[`r pct(b1$coverage)`]{.k-value}
+[US$ 1 vendido para cada US$ `r num(1 / b1$coverage, 2)` comprados]{.k-note}
+:::
+:::
+
+### 1. O que o Brasil vende e o que compra
+
+O comércio é **interindustrial**: o Brasil vende commodities agrícolas e minerais e compra bens industriais de alto valor. Os três principais capítulos exportados foram `r lst(top("Exports"))`. Nos minérios predomina o de cobre, e nos resíduos alimentares, o farelo de soja. Do lado das importações, lideram `r lst(top("Imports"))`, seguidos de químicos orgânicos, material elétrico e instrumentos ópticos e médicos.
+
+### 2. Onde o comércio está concentrado
+
+Os cinco maiores capítulos somam **`r pct(conc("Exports","CR5"))` das exportações** e **`r pct(conc("Imports","CR5"))` das importações**. A pauta exportadora ficou mais concentrada: o índice HHI subiu de `r num(conc("Exports","HHI",BASE_YEAR), 3)` para `r num(conc("Exports","HHI"), 3)` (equivale a cerca de `r round(1/conc("Exports","HHI"))` capítulos de igual tamanho). O motivo é o café, cuja participação passou de `r pct(sh("09","Exports",BASE_YEAR))` para `r pct(sh("09","Exports"))` das vendas. As importações são mais diversificadas (cerca de `r round(1/conc("Imports","HHI"))` capítulos equivalentes).
+
+### 3. O que mudou o saldo (`r BASE_YEAR`–`r END_YEAR`)
+
+O déficit aumentou em **`r bi(b0$balance - b1$balance, 2)`**. Por capítulo, a contribuição é a variação das exportações menos a variação das importações, e a soma das contribuições é exatamente a variação do saldo.
+
+- **Melhoraram o saldo:** café (**+`r bi(chg("09"), 2)`**), pedras e metais preciosos (+`r bi(chg("71"), 2)`) e menor compra de adubos (+`r bi(chg("31"), 2)`).
+- **Pioraram o saldo:** maiores importações de farmacêuticos (**`r bi(chg("30"), 2)`**), máquinas mecânicas (**`r bi(chg("84"), 2)`**), material elétrico (`r bi(chg("85"), 2)`), instrumentos (`r bi(chg("90"), 2)`) e veículos (`r bi(chg("87"), 2)`).
+- **O ganho do café foi preço, não volume:** o valor exportado cresceu `r pct(cf$fob[2]/cf$fob[1] - 1)`, mas a tonelagem *caiu* `r pct(1 - cf$kg[2]/cf$kg[1])`. O valor médio por quilo subiu de US$ `r num(cf$fob[1]/cf$kg[1], 2)` para US$ `r num(cf$fob[2]/cf$kg[2], 2)`.
+
+### Implicações para empresas
+
+**Exportadores.** Mais de um terço da receita com a Alemanha depende do preço de um único produto. Uma queda das cotações do café pode ampliar o déficit mesmo com volumes estáveis. Diversificar exige olhar além dos capítulos líderes: certificações europeias, rastreabilidade (inclusive o regulamento europeu contra desmatamento, o EUDR) e canais de distribuição pesam tanto quanto o preço.
+
+**Importadores.** A dependência é de bens de capital, insumos químicos e farmacêuticos alemães, difíceis de substituir no curto prazo. Vale mapear fornecedores alternativos nos capítulos de maior peso e comparar o custo FOB com o custo posto no Brasil, que inclui frete, seguro, tributos e câmbio.
+
+**Gestão de risco e estratégia.** O déficit não indica, por si só, perda de competitividade: parte das importações é máquina e insumo para produzir no Brasil. Para monitorar o risco, os sinais a acompanhar são o preço do café, a demanda por medicamentos e o ciclo de investimento em máquinas.
+
+::: {.method}
+**Como ler estes números.** Fonte: MDIC/Comex Stat (API oficial), bens, perspectiva brasileira, anos completos. Valores em US$ correntes **FOB nos dois sentidos**. Com importações CIF (frete e seguro incluídos), o déficit seria maior. Capítulos SH2 são grupos de produtos, não setores produtivos. Variações nominais misturam preço, quantidade e câmbio. A decomposição é contábil e não identifica causas. Totais conferidos com o Comex Stat (diferença zero). Relatório completo, código e dados: repositório *brazil-germany-trade-monitor*.
+:::

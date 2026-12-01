@@ -1,0 +1,5 @@
+Package: brazilgermanytrade
+Title: Brazil-Germany Trade Monitor
+Version: 1.0.0
+Description: Reproducible analysis of Brazil-Germany goods trade by HS2 chapter (not an installable package; lists dependencies for renv).
+Imports: tidyverse, httr2, jsonlite, scales, knitr, rmarkdown
