@@ -247,7 +247,8 @@ make_plots <- function(a, labels, base_year, end_year, out, synthetic=FALSE, tit
     mutate(how=case_when(group=="Other" ~ "",
                          abs(dX) >= abs(dM) ~ if_else(dX > 0, "exports up", "exports down"),
                          TRUE ~ if_else(dM > 0, "imports up", "imports down")),
-           name=if_else(group=="Other", "All other chapters (net)", paste0(name_of(group), " (", how, ")")),
+           name=if_else(group=="Other", "All other chapters\n(net)",
+                        paste0(str_wrap(name_of(group), width=32), "\n(", how, ")")),
            key=if_else(group=="Other", 0, v)) |>
     arrange(desc(key)) |>
     mutate(end=b_start + cumsum(v), start=lag(end, default=b_start),
@@ -281,11 +282,11 @@ make_plots <- function(a, labels, base_year, end_year, out, synthetic=FALSE, tit
          x="Bilateral balance, US$ billion", y=NULL, caption=tag) +
     theme_trade() + theme(panel.grid.major.y=element_blank(),
                           panel.grid.major.x=element_line(colour=PALETTE[["grid"]], linewidth=0.4),
-                          axis.text.y=element_text(size=11.5, colour=PALETTE[["ink"]]),
+                          axis.text.y=element_text(size=11.5, colour=PALETTE[["ink"]], lineheight=0.9),
                           axis.title.x=element_text(colour=PALETTE[["muted"]], size=10, margin=margin(t=6)))
 
   plots <- list(flows=f1, composition=f2, concentration=f3, contributions=f4)
-  sizes <- list(flows=c(13, 5.6), composition=c(13, 6), concentration=c(12, 5.8), contributions=c(12, 7.4))
+  sizes <- list(flows=c(13, 5.6), composition=c(13, 6), concentration=c(12, 5.8), contributions=c(12, 9.2))
   iwalk(plots, ~ggsave(file.path(out, paste0(.y, ".png")), .x, width=sizes[[.y]][1], height=sizes[[.y]][2],
                        dpi=200, bg="white"))
   invisible(plots)
